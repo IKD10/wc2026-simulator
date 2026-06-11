@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI World Cup 2026 シミュレーター — Powered by Fable 5</title>
+<style>
+:root{
+  --bg:#0a0e1a; --bg2:#101729; --card:rgba(255,255,255,.045);
+  --border:rgba(255,255,255,.09); --gold:#f5c542; --green:#3ddc84;
+  --red:#ff5470; --blue:#4f8cff; --text:#e8ecf5; --dim:#8b93a7; --hot:#ff8c42;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  background:radial-gradient(1200px 600px at 70% -10%,#1a2342 0%,transparent 60%),
+             radial-gradient(900px 500px at -10% 110%,#0e2a1e 0%,transparent 55%),var(--bg);
+  color:var(--text);font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+  min-height:100vh;line-height:1.6;
+}
+.container{max-width:1100px;margin:0 auto;padding:24px 20px 80px}
+header{text-align:center;padding:48px 0 28px}
+.badge{display:inline-block;font-size:12px;letter-spacing:.18em;color:var(--gold);
+  border:1px solid rgba(245,197,66,.35);border-radius:999px;padding:5px 16px;margin-bottom:18px}
+h1{font-size:clamp(28px,5vw,46px);font-weight:800;letter-spacing:.02em;
+  background:linear-gradient(92deg,#fff 20%,var(--gold) 55%,var(--green) 90%);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--dim);margin-top:10px;font-size:14px}
+.kickoff{margin-top:14px;font-size:13px;color:var(--green)}
+nav{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:26px 0 30px;position:sticky;top:0;
+  z-index:10;padding:10px;background:rgba(10,14,26,.82);backdrop-filter:blur(12px);border-radius:14px}
+nav button{
+  background:var(--card);border:1px solid var(--border);color:var(--text);
+  padding:10px 16px;border-radius:10px;cursor:pointer;font-size:13.5px;font-weight:600;
+  transition:all .2s;font-family:inherit}
+nav button:hover{border-color:var(--gold);transform:translateY(-1px)}
+nav button.active{background:linear-gradient(120deg,rgba(245,197,66,.18),rgba(61,220,132,.14));
+  border-color:var(--gold);color:var(--gold)}
+section{display:none;animation:fade .35s ease}
+section.show{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px;margin-bottom:18px}
+.card h2{font-size:19px;margin-bottom:6px}
+.card .desc{color:var(--dim);font-size:13px;margin-bottom:16px}
+.btn{
+  background:linear-gradient(120deg,var(--gold),#e8a020);color:#1a1405;border:none;
+  padding:12px 26px;border-radius:11px;font-size:15px;font-weight:800;cursor:pointer;
+  transition:all .2s;font-family:inherit}
+.btn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(245,197,66,.3)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.group{background:var(--bg2);border:1px solid var(--border);border-radius:13px;padding:14px;
+  animation:pop .4s ease backwards}
+@keyframes pop{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+.group h3{font-size:13px;color:var(--gold);letter-spacing:.12em;margin-bottom:10px}
+.trow{display:flex;align-items:center;gap:8px;padding:6px 4px;font-size:14px;border-radius:7px}
+.trow .flag{font-size:18px}
+.trow .pts{margin-left:auto;color:var(--dim);font-variant-numeric:tabular-nums;font-size:13px}
+.trow.adv{background:rgba(61,220,132,.1)}
+.trow.adv .pts{color:var(--green)}
+.trow.jp{outline:1px solid rgba(245,197,66,.45)}
+.fixlist{font-size:12px;color:var(--dim);margin-top:10px;border-top:1px solid var(--border);padding-top:8px}
+.fixlist div{padding:2px 0}
+.bracket{display:flex;gap:14px;overflow-x:auto;padding-bottom:12px}
+.round{min-width:190px;display:flex;flex-direction:column;justify-content:space-around;gap:8px}
+.round h4{font-size:11px;color:var(--dim);letter-spacing:.1em;text-align:center;margin-bottom:4px}
+.match{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-size:13px}
+.match .mrow{display:flex;align-items:center;gap:6px;padding:2px 0}
+.match .score{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--dim)}
+.match .winner{font-weight:700}
+.match .winner .score{color:var(--green);font-weight:800}
+.champion{
+  text-align:center;padding:36px;border-radius:18px;margin-top:18px;
+  background:linear-gradient(140deg,rgba(245,197,66,.14),rgba(61,220,132,.08));
+  border:1px solid rgba(245,197,66,.4);animation:pop .5s ease}
+.champion .cup{font-size:54px}
+.champion .cname{font-size:30px;font-weight:800;margin-top:6px}
+.champion .cflag{font-size:44px}
+.bars .brow{display:flex;align-items:center;gap:10px;margin-bottom:9px;font-size:14px}
+.bars .lbl{width:160px;display:flex;gap:7px;align-items:center;white-space:nowrap;overflow:hidden}
+.bars .track{flex:1;height:22px;background:rgba(255,255,255,.05);border-radius:6px;overflow:hidden}
+.bars .fill{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--blue),var(--green));
+  width:0;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.bars.heatbars .fill{background:linear-gradient(90deg,#ffd23d,var(--hot),var(--red))}
+.bars .brow:nth-child(1) .fill{background:linear-gradient(90deg,var(--gold),#ff9d3d)}
+.bars.heatbars .brow:nth-child(1) .fill{background:linear-gradient(90deg,#ffd23d,var(--hot),var(--red))}
+.bars .pct{width:78px;text-align:right;font-variant-numeric:tabular-nums;color:var(--dim);font-size:13px}
+.progress{height:7px;background:rgba(255,255,255,.07);border-radius:99px;overflow:hidden;margin:14px 0}
+.progress .pfill{height:100%;background:linear-gradient(90deg,var(--gold),var(--green));width:0;transition:width .15s}
+.selects{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+select{background:var(--bg2);color:var(--text);border:1px solid var(--border);border-radius:10px;
+  padding:11px 14px;font-size:14px;font-family:inherit;min-width:170px}
+.vs{font-weight:800;color:var(--gold)}
+.scoreboard{display:flex;justify-content:center;align-items:center;gap:26px;padding:22px;
+  background:var(--bg2);border-radius:14px;margin-bottom:8px;border:1px solid var(--border)}
+.scoreboard .team{text-align:center;width:160px}
+.scoreboard .team .f{font-size:42px}
+.scoreboard .team .n{font-size:14px;font-weight:700;margin-top:4px}
+.scoreboard .sc{font-size:46px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.05em}
+.envline{text-align:center;font-size:12px;color:var(--dim);margin-bottom:10px}
+.clock{text-align:center;color:var(--green);font-size:14px;margin-bottom:12px;font-variant-numeric:tabular-nums}
+.feed{max-height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.ev{display:flex;gap:10px;padding:9px 13px;background:var(--bg2);border-radius:10px;font-size:14px;
+  border-left:3px solid var(--border);animation:slidein .3s ease}
+@keyframes slidein{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+.ev .m{color:var(--dim);font-variant-numeric:tabular-nums;min-width:34px}
+.ev.goal{border-left-color:var(--gold);background:rgba(245,197,66,.09)}
+.ev.chance{border-left-color:var(--blue)}
+.ev.cardy{border-left-color:#ffd23d}
+.note{font-size:12px;color:var(--dim);margin-top:14px;border-top:1px solid var(--border);padding-top:12px}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:16px}
+.stat{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:14px;text-align:center}
+.stat .v{font-size:24px;font-weight:800;color:var(--gold)}
+.stat .k{font-size:12px;color:var(--dim);margin-top:2px}
+.ai-box{margin-top:16px;padding:16px;border-radius:12px;background:rgba(79,140,255,.07);
+  border:1px solid rgba(79,140,255,.25);font-size:14px}
+.ai-box .ai-tag{font-size:11px;color:var(--blue);letter-spacing:.12em;margin-bottom:6px;font-weight:700}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--dim);margin-bottom:14px}
+.legend span b{color:var(--text)}
+table.env{width:100%;border-collapse:collapse;font-size:13px}
+table.env th{color:var(--dim);font-weight:600;text-align:right;padding:8px 6px;border-bottom:1px solid var(--border);font-size:12px}
+table.env th:first-child,table.env td:first-child{text-align:left}
+table.env td{padding:7px 6px;text-align:right;border-bottom:1px solid rgba(255,255,255,.04);font-variant-numeric:tabular-nums}
+table.env tr.jp{background:rgba(245,197,66,.07)}
+table.env .hi{color:var(--red);font-weight:700}
+table.env .lo{color:var(--green)}
+.confetti{position:fixed;top:-10px;pointer-events:none;font-size:20px;animation:fall linear forwards;z-index:99}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:.3}}
+@media(max-width:640px){.bars .lbl{width:115px;font-size:12px}.scoreboard{gap:12px}.scoreboard .team{width:100px}}
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <div class="badge">2026 北中米ワールドカップ — 非公式ファンメイド</div>
+  <h1>AI World Cup 2026 シミュレーター</h1>
+  <p class="sub">実際の組み合わせ・全72試合の実日程に、移動距離 × 気温 × 標高 × 疲労を組み込んだ統計エンジン</p>
+  <p class="kickoff" id="kickoff"></p>
+</header>
+
+<nav>
+  <button data-tab="draw" class="active">📋 実際の組み合わせ</button>
+  <button data-tab="env">🌡 環境負荷分析</button>
+  <button data-tab="sim">🏆 大会シミュレーション</button>
+  <button data-tab="monte">📊 優勝確率</button>
+  <button data-tab="match">⚽ 1試合ライブ実況</button>
+</nav>
+
+<!-- ============ REAL DRAW ============ -->
+<section id="draw" class="show">
+  <div class="card">
+    <h2>本大会の組み合わせ（2025.12.5 抽選・プレーオフ確定済み）</h2>
+    <p class="desc">12グループ×4チーム＝48チーム。各グループの下に実際の試合日程（現地日付・会場）を表示しています。数字はEloレーティング（チームの強さ指標）。</p>
+    <div class="groups" id="groupsDraw"></div>
+  </div>
+</section>
+
+<!-- ============ ENV ANALYSIS ============ -->
+<section id="env">
+  <div class="card">
+    <h2>環境負荷分析 — どの国が一番「過酷」か</h2>
+    <p class="desc">実際の日程・会場から、グループステージ3試合の<b>総移動距離</b>（会場間の直線距離）、<b>試合時の推定気温</b>（屋根付き空調スタジアムは約21℃で計算）、<b>標高</b>、<b>中休日数</b>を算出。これらはすべてシミュレーションの強さ補正に反映されています。</p>
+    <div class="legend">
+      <span>🔥 <b>環境負荷スコア</b>＝暑さ・高地・移動・過密日程によるパフォーマンス低下率の合計（グループステージ3試合平均）</span>
+    </div>
+    <div class="bars heatbars" id="envBars"></div>
+    <h3 style="margin:22px 0 10px;font-size:15px;color:var(--dim)">全48チーム詳細</h3>
+    <div style="overflow-x:auto"><table class="env" id="envTable"></table></div>
+    <div id="envAi"></div>
+  </div>
+</section>
+
+<!-- ============ TOURNAMENT SIM ============ -->
+<section id="sim">
+  <div class="card">
+    <h2>大会まるごとシミュレーション</h2>
+    <p class="desc">実際の組み合わせ・日程・会場でグループステージ72試合を再現し、32強からの決勝トーナメントまで一気に実行。得点はEloレーティング差×環境補正からポアソン分布（サッカーの得点分布に最も近い統計モデル)で生成します。</p>
+    <button class="btn" onclick="runTournament()">🏆 大会を開催する</button>
+    <div id="simResult"></div>
+  </div>
+</section>
+
+<!-- ============ MONTE CARLO ============ -->
+<section id="monte">
+  <div class="card">
+    <h2>優勝確率 — モンテカルロ法</h2>
+    <p class="desc">実際の日程・環境条件で大会を仮想的に5,000回開催し、優勝回数から「本当の優勝確率」を推定します。移動が少なく涼しい会場のチームは、その分だけ確率が上がります。すべてブラウザ内で計算。</p>
+    <button class="btn" id="mcBtn" onclick="runMonteCarlo()">📊 5,000大会を開催する</button>
+    <div class="progress" id="mcProg" style="display:none"><div class="pfill" id="mcFill"></div></div>
+    <div class="bars" id="mcBars" style="margin-top:18px"></div>
+    <div id="mcAi"></div>
+  </div>
+</section>
+
+<!-- ============ SINGLE MATCH ============ -->
+<section id="match">
+  <div class="card">
+    <h2>1試合ライブ実況シミュレーター</h2>
+    <p class="desc">2チームと会場を選ぶと、環境補正込みで90分の試合をAI実況つきでリアルタイム再生。会場を変えると展開も変わります（例：高地メキシコシティ、灼熱モンテレイ、空調完備ダラス）。</p>
+    <div class="selects">
+      <select id="selA"></select>
+      <span class="vs">VS</span>
+      <select id="selB"></select>
+      <select id="selV"></select>
+      <button class="btn" id="playBtn" onclick="playMatch()">▶ キックオフ</button>
+    </div>
+    <div class="scoreboard">
+      <div class="team"><div class="f" id="fA">🏳️</div><div class="n" id="nA">—</div></div>
+      <div class="sc"><span id="sA">0</span> - <span id="sB">0</span></div>
+      <div class="team"><div class="f" id="fB">🏳️</div><div class="n" id="nB">—</div></div>
+    </div>
+    <div class="envline" id="envline"></div>
+    <div class="clock" id="clock">⏱ 0'</div>
+    <div class="feed" id="feed"></div>
+    <div id="matchAi"></div>
+  </div>
+</section>
+
+<p class="note">📌 組み合わせ・日程・会場は2026年3月のプレーオフ確定後の実データ（Wikipedia/FIFA公表情報）に基づきます。Eloレーティング・気温・暑熱/高地適応度は公開情報を参考にした近似値。決勝トーナメントの組み合わせ方式と会場は簡略化しています。結果は統計シミュレーションであり実際の結果とは異なります。<br>本アプリはFIFAおよび大会組織委員会と一切関係のない非公式ファンプロジェクトです。<br>Built with Fable 5 — バックエンドなし、この1ファイルだけで動いています。</p>
+
+</div>
+
+<script>
+// ============ VENUES ============
+// [city, stadium, lat, lon, JuneHigh°C, indoor(空調), altitude m]
+const VENUES=[
+ ["メキシコシティ","エスタディオ・アステカ",19.30,-99.15,24,0,2240],
+ ["グアダラハラ","エスタディオ・アクロン",20.68,-103.46,29,0,1566],
+ ["モンテレイ","エスタディオBBVA",25.67,-100.24,34,0,540],
+ ["アトランタ","メルセデス・ベンツ・スタジアム",33.75,-84.40,21,1,300],
+ ["ボストン","ジレット・スタジアム",42.09,-71.26,26,0,90],
+ ["ダラス","AT&Tスタジアム",32.75,-97.09,21,1,180],
+ ["ヒューストン","NRGスタジアム",29.68,-95.41,21,1,15],
+ ["カンザスシティ","アローヘッド・スタジアム",39.05,-94.48,31,0,270],
+ ["ロサンゼルス","SoFiスタジアム",33.95,-118.34,23,0,30],
+ ["マイアミ","ハードロック・スタジアム",25.96,-80.24,33,0,3],
+ ["ニューヨークNJ","メットライフ・スタジアム",40.81,-74.07,28,0,2],
+ ["フィラデルフィア","リンカーン・フィナンシャル",39.90,-75.17,29,0,12],
+ ["サンフランシスコBA","リーバイス・スタジアム",37.40,-121.97,24,0,25],
+ ["シアトル","ルーメン・フィールド",47.60,-122.33,22,0,5],
+ ["トロント","BMOフィールド",43.63,-79.42,25,0,76],
+ ["バンクーバー","BCプレイス",49.28,-123.11,21,1,5],
+];
+
+// ============ TEAMS (実際のグループ順: A0-3, B4-7, ... L44-47) ============
+// [name, flag, elo, heatAdapt(暑熱適応0-1), altAdapt(高地適応0-1)]
+const TEAMS=[
+ // A
+ ["メキシコ","🇲🇽",1790,.75,1.0],["南アフリカ","🇿🇦",1610,.6,.8],["韓国","🇰🇷",1730,.55,.4],["チェコ","🇨🇿",1730,.35,.4],
+ // B
+ ["カナダ","🇨🇦",1760,.45,.4],["ボスニア・ヘルツェゴビナ","🇧🇦",1640,.4,.4],["カタール","🇶🇦",1560,.9,.3],["スイス","🇨🇭",1800,.35,.7],
+ // C
+ ["ブラジル","🇧🇷",1990,.8,.5],["モロッコ","🇲🇦",1840,.7,.5],["ハイチ","🇭🇹",1500,.85,.4],["スコットランド","🏴󠁧󠁢󠁳󠁣󠁴󠁿",1720,.25,.3],
+ // D
+ ["アメリカ","🇺🇸",1795,.6,.5],["パラグアイ","🇵🇾",1740,.7,.5],["オーストラリア","🇦🇺",1700,.65,.4],["トルコ","🇹🇷",1790,.55,.5],
+ // E
+ ["ドイツ","🇩🇪",1930,.4,.4],["キュラソー","🇨🇼",1530,.85,.3],["コートジボワール","🇨🇮",1670,.8,.4],["エクアドル","🇪🇨",1830,.7,.95],
+ // F
+ ["オランダ","🇳🇱",1965,.35,.4],["日本","🇯🇵",1870,.6,.4],["スウェーデン","🇸🇪",1690,.3,.3],["チュニジア","🇹🇳",1660,.8,.4],
+ // G
+ ["ベルギー","🇧🇪",1865,.35,.4],["エジプト","🇪🇬",1690,.8,.4],["イラン","🇮🇷",1740,.7,.6],["ニュージーランド","🇳🇿",1540,.5,.4],
+ // H
+ ["スペイン","🇪🇸",2120,.6,.5],["カーボベルデ","🇨🇻",1560,.8,.4],["サウジアラビア","🇸🇦",1590,.9,.4],["ウルグアイ","🇺🇾",1855,.6,.4],
+ // I
+ ["フランス","🇫🇷",2050,.45,.4],["セネガル","🇸🇳",1745,.8,.4],["イラク","🇮🇶",1580,.9,.4],["ノルウェー","🇳🇴",1810,.25,.3],
+ // J
+ ["アルゼンチン","🇦🇷",2100,.6,.5],["アルジェリア","🇩🇿",1680,.8,.4],["オーストリア","🇦🇹",1770,.35,.5],["ヨルダン","🇯🇴",1570,.85,.4],
+ // K
+ ["ポルトガル","🇵🇹",2010,.55,.4],["コンゴ民主共和国","🇨🇩",1610,.8,.5],["ウズベキスタン","🇺🇿",1640,.7,.5],["コロンビア","🇨🇴",1810,.75,.9],
+ // L
+ ["イングランド","🏴󠁧󠁢󠁥󠁮󠁧󠁿",2060,.4,.4],["クロアチア","🇭🇷",1860,.45,.4],["ガーナ","🇬🇭",1620,.8,.4],["パナマ","🇵🇦",1660,.85,.4],
+].map(t=>({name:t[0],flag:t[1],elo:t[2],heat:t[3],alt:t[4]}));
+
+const GROUP_LETTERS="ABCDEFGHIJKL".split("");
+const groups=GROUP_LETTERS.map((_,g)=>[g*4,g*4+1,g*4+2,g*4+3]);
+
+// ============ REAL FIXTURES (全72試合) ============
+// [day(6月の日), hour(現地), venueIdx, teamA, teamB]  ※チームはTEAMS配列のindex
+const FIXTURES=[
+ // A: メキシコ0 南アフリカ1 韓国2 チェコ3
+ [11,13,0,0,1],[11,20,1,2,3],[18,12,3,3,1],[18,19,1,0,2],[24,19,0,3,0],[24,19,2,1,2],
+ // B: カナダ4 ボスニア5 カタール6 スイス7
+ [12,15,14,4,5],[13,12,12,6,7],[18,12,8,7,5],[18,15,15,4,6],[24,12,15,7,4],[24,12,13,5,6],
+ // C: ブラジル8 モロッコ9 ハイチ10 スコットランド11
+ [13,18,10,8,9],[13,21,4,10,11],[19,18,4,11,9],[19,20,11,8,10],[24,18,9,11,8],[24,18,3,9,10],
+ // D: アメリカ12 パラグアイ13 オーストラリア14 トルコ15
+ [12,18,8,12,13],[13,21,15,14,15],[19,12,13,12,14],[19,20,12,15,13],[25,19,8,15,12],[25,19,12,13,14],
+ // E: ドイツ16 キュラソー17 コートジボワール18 エクアドル19
+ [14,12,6,16,17],[14,19,11,18,19],[20,16,14,16,18],[20,19,7,19,17],[25,16,11,17,18],[25,16,10,19,16],
+ // F: オランダ20 日本21 スウェーデン22 チュニジア23
+ [14,15,5,20,21],[14,20,2,22,23],[20,12,6,20,22],[20,22,2,23,21],[25,18,5,21,22],[25,18,7,23,20],
+ // G: ベルギー24 エジプト25 イラン26 NZ27
+ [15,12,13,24,25],[15,18,8,26,27],[21,12,8,24,26],[21,18,15,27,25],[26,20,13,25,26],[26,20,15,27,24],
+ // H: スペイン28 カーボベルデ29 サウジ30 ウルグアイ31
+ [15,12,3,28,29],[15,18,9,30,31],[21,12,3,28,30],[21,18,9,31,29],[26,19,6,29,30],[26,18,1,31,28],
+ // I: フランス32 セネガル33 イラク34 ノルウェー35
+ [16,15,10,32,33],[16,18,4,34,35],[22,17,11,32,34],[22,20,10,35,33],[26,15,4,35,32],[26,15,14,33,34],
+ // J: アルゼンチン36 アルジェリア37 オーストリア38 ヨルダン39
+ [16,20,7,36,37],[16,21,12,38,39],[22,12,5,36,38],[22,20,12,39,37],[27,21,7,37,38],[27,21,5,39,36],
+ // K: ポルトガル40 コンゴDR41 ウズベキスタン42 コロンビア43
+ [17,12,6,40,41],[17,20,0,42,43],[23,12,6,40,42],[23,20,1,43,41],[27,19,9,43,40],[27,19,3,41,42],
+ // L: イングランド44 クロアチア45 ガーナ46 パナマ47
+ [17,15,5,44,45],[17,19,14,46,47],[23,16,4,44,46],[23,19,14,47,45],[27,17,10,47,44],[27,17,11,45,46],
+];
+
+// ============ ENV MODEL ============
+const rnd=Math.random;
+function haversine(v1,v2){
+  const R=6371,d=Math.PI/180;
+  const a=Math.sin((v2[2]-v1[2])*d/2)**2+Math.cos(v1[2]*d)*Math.cos(v2[2]*d)*Math.sin((v2[3]-v1[3])*d/2)**2;
+  return 2*R*Math.asin(Math.sqrt(a));
+}
+function heatIndex(vIdx,hour){
+  const v=VENUES[vIdx];
+  if(v[5])return 21; // 空調
+  return v[4]+(hour<=15?2:hour>=19?-4:-1);
+}
+// 各チームのグループステージ環境履歴を事前計算（日程固定なので決定的）
+const ENV={}; // teamIdx -> {legs:[{km,rest,heat,altPen,factor}], totalKm, avgHeat, minRest, avgPen}
+(function(){
+  const state={}; // team -> {venue,day}
+  const sorted=[...FIXTURES].sort((a,b)=>a[0]-b[0]);
+  for(const t of TEAMS.keys())ENV[t]={legs:[],totalKm:0};
+  for(const fx of sorted){
+    const[day,hour,v,a,b]=fx;
+    for(const t of[a,b]){
+      const T=TEAMS[t],prev=state[t];
+      const km=prev?haversine(VENUES[prev.venue],VENUES[v]):0;
+      const rest=prev?day-prev.day:99;
+      const hi=heatIndex(v,hour);
+      const heatPen=0.011*Math.max(0,hi-24)*(1-T.heat);
+      const altPen=VENUES[v][6]>1200?0.00009*(VENUES[v][6]-900)*(1-T.alt):0;
+      const travelPen=Math.min(.10,km/1000*0.016);
+      const restPen=rest>=99?0:rest<4?(4-rest)*0.035:rest>=6?-0.015:0;
+      const factor=Math.min(1.06,Math.max(.62,1-heatPen-altPen-travelPen-restPen));
+      ENV[t].legs.push({km,rest,heat:hi,alt:VENUES[v][6],heatPen,altPen,travelPen,restPen,factor});
+      ENV[t].totalKm+=km;
+      state[t]={venue:v,day};
+    }
+  }
+  for(const t of TEAMS.keys()){
+    const L=ENV[t].legs;
+    ENV[t].avgHeat=L.reduce((s,x)=>s+x.heat,0)/L.length;
+    ENV[t].minRest=Math.min(...L.filter(x=>x.rest<99).map(x=>x.rest));
+    ENV[t].avgPen=1-L.reduce((s,x)=>s+x.factor,0)/L.length;
+    ENV[t].lastVenue=state[t].venue;
+  }
+  // 試合ごとの環境係数も保持
+  FIXTURES.forEach((fx,i)=>{
+    const[a,b]=[fx[3],fx[4]];
+    const ia=ENV[a].legs[FIXTURES.slice(0,i+1).filter(f=>f[3]===a||f[4]===a).length-1];
+    const ib=ENV[b].legs[FIXTURES.slice(0,i+1).filter(f=>f[3]===b||f[4]===b).length-1];
+    fx.envA=ia.factor;fx.envB=ib.factor;
+  });
+})();
+
+// ============ MATCH ENGINE ============
+function poisson(lambda){let L=Math.exp(-lambda),k=0,p=1;do{k++;p*=rnd()}while(p>L);return k-1}
+function lambdas(a,b,ko,fa=1,fb=1){
+  const base=ko?1.25:1.4;
+  const da=(TEAMS[a].elo-TEAMS[b].elo)/400;
+  return [Math.max(.15,(base+da*1.05)*fa),Math.max(.15,(base-da*1.05)*fb)];
+}
+function pWin(a,b){return 1/(1+Math.pow(10,(TEAMS[b].elo-TEAMS[a].elo)/400))}
+
+function simGroupStage(){
+  const st=groups.map(g=>g.map(i=>({i,pts:0,gf:0,ga:0})));
+  for(const fx of FIXTURES){
+    const[,,,a,b]=fx;
+    const[la,lb]=lambdas(a,b,false,fx.envA,fx.envB);
+    const ga=poisson(la),gb=poisson(lb);
+    const gi=Math.floor(a/4);
+    const sa=st[gi].find(x=>x.i===a),sb=st[gi].find(x=>x.i===b);
+    sa.gf+=ga;sa.ga+=gb;sb.gf+=gb;sb.ga+=ga;
+    if(ga>gb)sa.pts+=3;else if(gb>ga)sb.pts+=3;else{sa.pts++;sb.pts++}
+  }
+  const tables=st.map(t=>[...t].sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||rnd()-.5));
+  const firsts=tables.map(t=>t[0].i),seconds=tables.map(t=>t[1].i);
+  const thirds=tables.map((t,gi)=>({...t[2],g:gi})).sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||rnd()-.5).slice(0,8).map(t=>t.i);
+  const seedsA=[...firsts,...thirds.slice(0,4)];
+  const seedsB=[...seconds,...thirds.slice(4)].sort(()=>rnd()-.5);
+  return {tables,r32:seedsA.map((s,k)=>[s,seedsB[k]])};
+}
+function simKO(pair){
+  const[a,b]=pair;
+  const[la,lb]=lambdas(a,b,true);
+  const ga=poisson(la),gb=poisson(lb);
+  if(ga>gb)return{w:a,l:b,s:`${ga}-${gb}`};
+  if(gb>ga)return{w:b,l:a,s:`${ga}-${gb}`};
+  const pa=pWin(a,b)*.5+.25;
+  const w=rnd()<pa?a:b;
+  return{w,l:w===a?b:a,s:`${ga}-${gb} (PK)`};
+}
+function simWholeCup(){
+  const {tables,r32}=simGroupStage();
+  const rounds=[];let cur=r32;
+  while(cur.length>=1){
+    const res=cur.map(simKO);
+    rounds.push(res);
+    if(res.length===1)break;
+    const nxt=[];for(let i=0;i<res.length;i+=2)nxt.push([res[i].w,res[i+1].w]);
+    cur=nxt;
+  }
+  return{tables,rounds,champion:rounds[rounds.length-1][0].w};
+}
+const ROUND_NAMES=["ラウンド32","ラウンド16","準々決勝","準決勝","決勝"];
+
+// ============ RENDER: REAL DRAW ============
+function renderDraw(){
+  document.getElementById("groupsDraw").innerHTML=groups.map((g,gi)=>{
+    const fx=FIXTURES.filter(f=>Math.floor(f[3]/4)===gi);
+    return `<div class="group" style="animation-delay:${gi*40}ms">
+      <h3>GROUP ${GROUP_LETTERS[gi]}</h3>
+      ${g.map(i=>`<div class="trow ${TEAMS[i].name==="日本"?"jp":""}"><span class="flag">${TEAMS[i].flag}</span>${TEAMS[i].name}<span class="pts">${TEAMS[i].elo}</span></div>`).join("")}
+      <div class="fixlist">${fx.map(f=>`<div>6/${f[0]} ${TEAMS[f[3]].flag}×${TEAMS[f[4]].flag} @${VENUES[f[2]][0]}${VENUES[f[2]][5]?"⛅":heatIndex(f[2],f[1])>=30?"🔥":""}</div>`).join("")}</div>
+    </div>`}).join("");
+}
+
+// ============ RENDER: ENV ============
+function renderEnv(){
+  const rows=TEAMS.map((t,i)=>({...t,i,...ENV[i]})).sort((a,b)=>b.avgPen-a.avgPen);
+  const max=rows[0].avgPen;
+  document.getElementById("envBars").innerHTML=rows.slice(0,12).map(t=>`
+    <div class="brow"><div class="lbl"><span>${t.flag}</span>${t.name}</div>
+    <div class="track"><div class="fill" data-w="${t.avgPen/max*100}"></div></div>
+    <div class="pct">-${(t.avgPen*100).toFixed(1)}%</div></div>`).join("");
+  requestAnimationFrame(()=>document.querySelectorAll("#envBars .fill").forEach(f=>f.style.width=f.dataset.w+"%"));
+  document.getElementById("envTable").innerHTML=
+    `<tr><th>チーム</th><th>総移動</th><th>平均気温</th><th>最高標高</th><th>最短中日</th><th>負荷スコア</th></tr>`+
+    rows.map(t=>{
+      const maxAlt=Math.max(...t.legs.map(l=>l.alt));
+      return `<tr class="${t.name==="日本"?"jp":""}"><td>${t.flag} ${t.name}</td>
+      <td>${Math.round(t.totalKm).toLocaleString()}km</td>
+      <td class="${t.avgHeat>=29?"hi":t.avgHeat<=23?"lo":""}">${t.avgHeat.toFixed(1)}℃</td>
+      <td class="${maxAlt>1200?"hi":""}">${maxAlt.toLocaleString()}m</td>
+      <td>${t.minRest}日</td>
+      <td class="${t.avgPen>max*.7?"hi":t.avgPen<max*.3?"lo":""}">-${(t.avgPen*100).toFixed(1)}%</td></tr>`}).join("");
+  const worst=rows[0],best=rows[rows.length-1];
+  const jp=rows.find(t=>t.name==="日本");
+  const jpRank=rows.indexOf(jp)+1;
+  document.getElementById("envAi").innerHTML=`<div class="ai-box"><div class="ai-tag">⚡ FABLE 5 ANALYSIS</div>
+    最も過酷なのは <b>${worst.flag} ${worst.name}</b>（平均-${(worst.avgPen*100).toFixed(1)}%）。
+    対照的に <b>${best.flag} ${best.name}</b> は-${(best.avgPen*100).toFixed(1)}%とほぼ無風で、日程の「当たり外れ」が数字ではっきり出ています。
+    <b>🇯🇵 日本</b>は48チーム中<b>${jpRank}番目</b>の過酷さ（-${(jp.avgPen*100).toFixed(1)}%）。
+    総移動${Math.round(jp.totalKm).toLocaleString()}km、第2戦は灼熱モンテレイで現地22時キックオフ、第3戦は空調の効いたダラス——
+    暑熱対策が機能すれば、条件面は悪くありません。
+    なお屋根＋空調のダラス・ヒューストン・アトランタ・バンクーバーで多く戦えるチームは構造的に有利です。</div>`;
+}
+
+// ============ TOURNAMENT ============
+function runTournament(){
+  const r=simWholeCup();
+  const c=TEAMS[r.champion];
+  const groupsHtml=`<div class="groups" style="margin-top:18px">${r.tables.map((t,gi)=>`
+    <div class="group" style="animation-delay:${gi*30}ms"><h3>GROUP ${GROUP_LETTERS[gi]}</h3>
+    ${t.map((s,rank)=>`<div class="trow ${rank<2?"adv":""}"><span class="flag">${TEAMS[s.i].flag}</span>${TEAMS[s.i].name}<span class="pts">${s.pts}pt ${s.gf}-${s.ga}</span></div>`).join("")}</div>`).join("")}</div>`;
+  const bracket=`<div class="bracket" style="margin-top:22px">`+r.rounds.map((round,ri)=>
+    `<div class="round"><h4>${ROUND_NAMES[ri]||""}</h4>`+round.map(m=>{
+      const[sa,sb]=m.s.split(" ")[0].split("-");
+      return `<div class="match">
+        <div class="mrow winner"><span>${TEAMS[m.w].flag}</span>${TEAMS[m.w].name}<span class="score">${m.s.includes("PK")?"PK勝":Math.max(sa,sb)}</span></div>
+        <div class="mrow"><span>${TEAMS[m.l].flag}</span>${TEAMS[m.l].name}<span class="score">${m.s.includes("PK")?"":Math.min(sa,sb)}</span></div>
+      </div>`;
+    }).join("")+`</div>`).join("")+`</div>`;
+  const final=r.rounds[r.rounds.length-1][0];
+  document.getElementById("simResult").innerHTML=
+    `<h3 style="margin-top:24px;font-size:15px;color:var(--dim)">グループステージ結果（緑＝突破）</h3>${groupsHtml}
+     <h3 style="margin-top:24px;font-size:15px;color:var(--dim)">決勝トーナメント</h3>${bracket}
+     <div class="champion"><div class="cup">🏆</div><div class="cflag">${c.flag}</div>
+       <div class="cname">${c.name} 優勝！</div>
+       <div style="color:var(--dim);font-size:14px;margin-top:6px">決勝: ${TEAMS[final.w].name} ${final.s} ${TEAMS[final.l].name} — 2026.7.19 メットライフ・スタジアム</div>
+     </div>`;
+  confetti();
+}
+function confetti(){
+  const em=["🎉","⚽","🏆","✨","🎊"];
+  for(let i=0;i<40;i++){
+    const s=document.createElement("div");s.className="confetti";s.textContent=em[i%em.length];
+    s.style.left=rnd()*100+"vw";s.style.animationDuration=(2+rnd()*2.5)+"s";s.style.animationDelay=rnd()*0.8+"s";
+    document.body.appendChild(s);setTimeout(()=>s.remove(),5500);
+  }
+}
+
+// ============ MONTE CARLO ============
+async function runMonteCarlo(){
+  const N=5000,btn=document.getElementById("mcBtn");
+  btn.disabled=true;
+  document.getElementById("mcProg").style.display="block";
+  const wins=new Array(TEAMS.length).fill(0);
+  const finals=new Array(TEAMS.length).fill(0);
+  const r16=new Array(TEAMS.length).fill(0);
+  const chunk=250;
+  for(let done=0;done<N;done+=chunk){
+    for(let k=0;k<chunk;k++){
+      const r=simWholeCup();
+      wins[r.champion]++;
+      const f=r.rounds[r.rounds.length-1][0];
+      finals[f.w]++;finals[f.l]++;
+      if(r.rounds[1])for(const m of r.rounds[1]){r16[m.w]++;r16[m.l]++}
+    }
+    document.getElementById("mcFill").style.width=((done+chunk)/N*100)+"%";
+    await new Promise(r=>setTimeout(r,0));
+  }
+  const ranked=TEAMS.map((t,i)=>({...t,i,p:wins[i]/N})).sort((a,b)=>b.p-a.p).slice(0,12);
+  document.getElementById("mcBars").innerHTML=ranked.map(t=>`
+    <div class="brow"><div class="lbl"><span>${t.flag}</span>${t.name}</div>
+    <div class="track"><div class="fill" data-w="${t.p*100/ranked[0].p}"></div></div>
+    <div class="pct">${(t.p*100).toFixed(1)}%</div></div>`).join("");
+  requestAnimationFrame(()=>document.querySelectorAll("#mcBars .fill").forEach(f=>f.style.width=f.dataset.w+"%"));
+  const top=ranked[0],second=ranked[1];
+  const dark=ranked.find(t=>t.elo<1850);
+  const jp=TEAMS.findIndex(t=>t.name==="日本");
+  const jpP=(wins[jp]/N*100).toFixed(1),jpR16=(r16[jp]/N*100).toFixed(1);
+  document.getElementById("mcAi").innerHTML=`<div class="ai-box"><div class="ai-tag">⚡ FABLE 5 ANALYSIS</div>
+    実日程・環境補正込みの5,000回シミュレーションで、優勝確率トップは <b>${top.flag} ${top.name}（${(top.p*100).toFixed(1)}%）</b>、
+    2位は ${second.name}（${(second.p*100).toFixed(1)}%）。
+    ${dark?`環境条件を味方につけたダークホースは <b>${dark.flag} ${dark.name}</b>（${(dark.p*100).toFixed(1)}%）。`:""}
+    <b>🇯🇵 日本</b>はオランダと同居する激戦グループFながら、優勝確率 <b>${jpP}%</b>、ベスト16進出 ${jpR16}%。
+    第2戦モンテレイの22時キックオフ（それでも30℃超）をどう乗り切るかが鍵です。
+    <div class="stat-grid">
+      <div class="stat"><div class="v">${N.toLocaleString()}</div><div class="k">仮想開催数</div></div>
+      <div class="stat"><div class="v">${(N*104).toLocaleString()}</div><div class="k">シミュレートした試合数</div></div>
+      <div class="stat"><div class="v">${jpP}%</div><div class="k">日本の優勝確率</div></div>
+      <div class="stat"><div class="v">${jpR16}%</div><div class="k">日本のベスト16</div></div>
+    </div></div>`;
+  btn.disabled=false;
+  document.getElementById("mcProg").style.display="none";
+  document.getElementById("mcFill").style.width="0";
+}
+
+// ============ LIVE MATCH ============
+const ATK=["がドリブルで仕掛ける","がサイドを切り裂く","のワンツーで中央突破","がミドルレンジから狙う","のカウンターが炸裂","がCKから合わせる","のFKは壁に阻まれた","の縦パスが通った"];
+const SAVE=["GKがスーパーセーブ！","枠を捉えきれない！","DFが体を張ってブロック！","ポストに嫌われた！","クロスバー直撃！惜しい！"];
+const GOALW=["美しい流れからのフィニッシュ！","完璧なカウンター！","セットプレーから頭で合わせた！","エースが決めた！","ミドルが突き刺さる！","混戦を押し込んだ！"];
+let playing=false;
+function envFactorAt(t,vIdx,hour){
+  const T=TEAMS[t],hi=heatIndex(vIdx,hour);
+  const heatPen=0.011*Math.max(0,hi-24)*(1-T.heat);
+  const altPen=VENUES[vIdx][6]>1200?0.00009*(VENUES[vIdx][6]-900)*(1-T.alt):0;
+  return Math.max(.62,1-heatPen-altPen);
+}
+async function playMatch(){
+  if(playing)return;playing=true;
+  const btn=document.getElementById("playBtn");btn.disabled=true;
+  const a=+document.getElementById("selA").value,b=+document.getElementById("selB").value;
+  const v=+document.getElementById("selV").value;
+  const hour=18;
+  const TA=TEAMS[a],TB=TEAMS[b],V=VENUES[v];
+  const fa=envFactorAt(a,v,hour),fb=envFactorAt(b,v,hour);
+  document.getElementById("fA").textContent=TA.flag;document.getElementById("nA").textContent=TA.name;
+  document.getElementById("fB").textContent=TB.flag;document.getElementById("nB").textContent=TB.name;
+  document.getElementById("sA").textContent="0";document.getElementById("sB").textContent="0";
+  const hi=heatIndex(v,hour);
+  document.getElementById("envline").innerHTML=
+    `📍 ${V[1]}（${V[0]}）｜🌡 ${V[5]?"空調21℃":"推定"+hi+"℃"}｜⛰ 標高${V[6].toLocaleString()}m｜環境補正: ${TA.name} ×${fa.toFixed(2)} / ${TB.name} ×${fb.toFixed(2)}`;
+  const feed=document.getElementById("feed");feed.innerHTML="";document.getElementById("matchAi").innerHTML="";
+  const[la,lb]=lambdas(a,b,false,fa,fb);
+  const events=[];
+  const addGoals=(lam,team)=>{const n=poisson(lam);for(let i=0;i<n;i++)events.push({m:5+Math.floor(rnd()*85),t:"goal",team})};
+  addGoals(la,0);addGoals(lb,1);
+  for(let i=0;i<7;i++)events.push({m:3+Math.floor(rnd()*87),t:"chance",team:rnd()<pWin(a,b)?0:1});
+  for(let i=0;i<2;i++)events.push({m:10+Math.floor(rnd()*78),t:"card",team:rnd()<.5?0:1});
+  if(!V[5]&&hi>=30)events.push({m:30,t:"heat"},{m:75,t:"heat"});
+  if(V[6]>2000)events.push({m:60,t:"alt"});
+  events.sort((x,y)=>x.m-y.m);
+  let sa=0,sb=0,ei=0;
+  const push=(cls,m,txt)=>{const d=document.createElement("div");d.className="ev "+cls;
+    d.innerHTML=`<span class="m">${m}'</span><span>${txt}</span>`;feed.prepend(d)};
+  push("","0",`🟢 キックオフ！ ${TA.flag} ${TA.name} vs ${TB.flag} ${TB.name} @${V[1]}`);
+  for(let min=1;min<=90;min++){
+    document.getElementById("clock").textContent=`⏱ ${min}'`;
+    while(ei<events.length&&events[ei].m===min){
+      const e=events[ei++];
+      if(e.t==="heat"){push("cardy",min,`💧 飲水タイム。気温${hi}℃、${(fa<fb?TA:TB).name}の選手に疲労の色が見える`);continue}
+      if(e.t==="alt"){push("cardy",min,`⛰ 標高${V[6].toLocaleString()}mの薄い空気。走行距離が目に見えて落ちてきた`);continue}
+      const T=e.team===0?TA:TB;
+      if(e.t==="goal"){
+        e.team===0?sa++:sb++;
+        document.getElementById("sA").textContent=sa;document.getElementById("sB").textContent=sb;
+        push("goal",min,`⚽ <b>ゴール！！ ${T.flag} ${T.name}</b> — ${GOALW[Math.floor(rnd()*GOALW.length)]}（${sa}-${sb}）`);
+      }else if(e.t==="chance"){
+        push("chance",min,`${T.flag} ${T.name}${ATK[Math.floor(rnd()*ATK.length)]}…… ${SAVE[Math.floor(rnd()*SAVE.length)]}`);
+      }else{
+        push("cardy",min,`🟨 ${T.flag} ${T.name}の選手にイエローカード`);
+      }
+    }
+    if(min===45)push("","45",`⏸ ハーフタイム（${sa}-${sb}）`);
+    await new Promise(r=>setTimeout(r,min===45?700:55));
+  }
+  push("","90",`🏁 試合終了！ ${TA.name} ${sa} - ${sb} ${TB.name}`);
+  const winner=sa>sb?TA:sb>sa?TB:null;
+  const envNote=Math.abs(fa-fb)>=.04?`この会場の環境補正は${fa>fb?TA.name:TB.name}に約${(Math.abs(fa-fb)*100).toFixed(0)}%有利に働きました。`:"環境条件はほぼ互角でした。";
+  const verdict=winner
+    ?`<b>${winner.flag} ${winner.name}の勝利</b>。戦前の予想勝率は ${TA.name} ${(pWin(a,b)*100).toFixed(0)}%。${envNote}`
+    :`<b>ドロー決着</b>。${envNote}`;
+  document.getElementById("matchAi").innerHTML=`<div class="ai-box"><div class="ai-tag">⚡ FABLE 5 ANALYSIS</div>${verdict} 会場を変えてもう一度試すと、結果の傾向が変わるのが分かります。</div>`;
+  if(winner)confetti();
+  playing=false;btn.disabled=false;
+}
+
+// ============ INIT ============
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));
+  document.querySelectorAll("section").forEach(s=>s.classList.remove("show"));
+  b.classList.add("active");document.getElementById(b.dataset.tab).classList.add("show");
+});
+const sorted=TEAMS.map((t,i)=>({...t,i})).sort((a,b)=>b.elo-a.elo);
+for(const sel of["selA","selB"])
+  document.getElementById(sel).innerHTML=sorted.map(t=>`<option value="${t.i}">${t.flag} ${t.name}（${t.elo}）</option>`).join("");
+document.getElementById("selV").innerHTML=VENUES.map((v,i)=>
+  `<option value="${i}">📍${v[0]}${v[5]?"（空調）":v[6]>1200?"（高地"+v[6]+"m）":v[4]>=31?"（猛暑）":""}</option>`).join("");
+document.getElementById("selA").value=TEAMS.findIndex(t=>t.name==="日本");
+document.getElementById("selB").value=TEAMS.findIndex(t=>t.name==="オランダ");
+document.getElementById("selV").value=5; // AT&Tスタジアム＝日本の初戦会場
+(()=>{
+  const open=new Date("2026-06-11T13:00:00-06:00"),now=new Date();
+  const el=document.getElementById("kickoff");
+  if(now>=open)el.textContent="🎉 大会開幕！ 6/11 メキシコ×南アフリカ @エスタディオ・アステカ — 日本の初戦は 6/14 オランダ戦（ダラスAT&Tスタジアム）";
+  else{const h=Math.floor((open-now)/36e5);el.textContent=`⏳ 開幕戦まで あと約${h}時間 — エスタディオ・アステカ`}
+})();
+renderDraw();
+renderEnv();
+</script>
+</body>
+</html>
