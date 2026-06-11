@@ -174,7 +174,7 @@ table.env .lo{color:var(--green)}
 <section id="sim">
   <div class="card">
     <h2>大会まるごとシミュレーション</h2>
-    <p class="desc">実際の組み合わせ・日程・会場でグループステージ72試合を再現し、32強からの決勝トーナメントまで一気に実行。得点はEloレーティング差×環境補正からポアソン分布（サッカーの得点分布に最も近い統計モデル)で生成します。</p>
+    <p class="desc">実際の組み合わせ・日程・会場でグループステージ72試合を再現し、FIFA公式ブラケット（A組2位×B組2位＠ロサンゼルス…という実際の対戦構造・会場）で決勝まで一気に実行。得点はEloレーティング差×環境補正からポアソン分布（サッカーの得点分布に最も近い統計モデル)で生成します。</p>
     <button class="btn" onclick="runTournament()">🏆 大会を開催する</button>
     <div id="simResult"></div>
   </div>
@@ -216,7 +216,7 @@ table.env .lo{color:var(--green)}
   </div>
 </section>
 
-<p class="note">📌 組み合わせ・日程・会場は2026年3月のプレーオフ確定後の実データ（Wikipedia/FIFA公表情報）に基づきます。Eloレーティング・気温・湿度・暑熱/高地適応度は公開情報を参考にした近似値（体感温度は豪州気象局のApparent Temperature式で算出）。決勝トーナメントの組み合わせ方式と会場は簡略化しています。結果は統計シミュレーションであり実際の結果とは異なります。<br>本アプリはFIFAおよび大会組織委員会と一切関係のない非公式ファンプロジェクトです。<br>Built with Fable 5 — バックエンドなし、この1ファイルだけで動いています。</p>
+<p class="note">📌 組み合わせ・日程・会場は2026年3月のプレーオフ確定後の実データ（Wikipedia/FIFA公表情報）に基づきます。Eloレーティング・気温・湿度・暑熱/高地適応度は公開情報を参考にした近似値（体感温度は豪州気象局のApparent Temperature式で算出）。決勝トーナメントはFIFA公式ブラケット（試合73〜104）の対戦構造・会場に準拠し、ノックアウト戦にも会場の暑熱・高地補正を適用しています（3位チームのスロット割当はFIFA組み合わせ表に基づく充足割当）。結果は統計シミュレーションであり実際の結果とは異なります。<br>本アプリはFIFAおよび大会組織委員会と一切関係のない非公式ファンプロジェクトです。<br>Built with Fable 5 — バックエンドなし、この1ファイルだけで動いています。</p>
 
 </div>
 
@@ -378,33 +378,87 @@ function simGroupStage(){
     if(ga>gb)sa.pts+=3;else if(gb>ga)sb.pts+=3;else{sa.pts++;sb.pts++}
   }
   const tables=st.map(t=>[...t].sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||rnd()-.5));
-  const firsts=tables.map(t=>t[0].i),seconds=tables.map(t=>t[1].i);
-  const thirds=tables.map((t,gi)=>({...t[2],g:gi})).sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||rnd()-.5).slice(0,8).map(t=>t.i);
-  const seedsA=[...firsts,...thirds.slice(0,4)];
-  const seedsB=[...seconds,...thirds.slice(4)].sort(()=>rnd()-.5);
-  return {tables,r32:seedsA.map((s,k)=>[s,seedsB[k]])};
+  return {tables};
 }
-function simKO(pair){
+
+// ============ FIFA公式ブラケット（試合73〜104） ============
+// 3位スロット: [試合番号順] 許可されるグループ（FIFA組み合わせ表）
+const THIRD_SLOTS=[
+  {m:74,allowed:"ABCDF"},{m:77,allowed:"CDFGH"},{m:79,allowed:"CEFHI"},{m:80,allowed:"EHIJK"},
+  {m:81,allowed:"BEFIJ"},{m:82,allowed:"AEHIJ"},{m:85,allowed:"EFGIJ"},{m:87,allowed:"DEIJL"},
+];
+// R32の対戦カード: 試合番号→[スロットA, スロットB]（"1A"=A組1位, "2B"=B組2位, "T0"=3位スロット0）
+const R32_DEF={
+  73:["2A","2B"],74:["1E","T0"],75:["1F","2C"],76:["1C","2F"],77:["1I","T1"],78:["2E","2I"],
+  79:["1A","T2"],80:["1L","T3"],81:["1D","T4"],82:["1G","T5"],83:["2K","2L"],84:["1H","2J"],
+  85:["1B","T6"],86:["1J","2H"],87:["1K","T7"],88:["2D","2G"],
+};
+// 木構造順: 隣接ペアの勝者が次ラウンドで対戦するよう並べる
+// R16: 89=74×77, 90=73×75, 93=83×84, 94=81×82, 91=76×78, 92=79×80, 95=86×88, 96=85×87
+const R32_ORDER=[74,77,73,75,83,84,81,82,76,78,79,80,86,88,85,87];
+// 各ラウンドの会場（VENUESのindex、木構造順）
+const KO_VENUES=[
+  [4,10,8,2,14,8,12,13,6,5,0,3,9,5,15,7],  // R32: 74,77,73,75,83,84,81,82,76,78,79,80,86,88,85,87
+  [11,6,5,13,10,0,3,15],                    // R16: 89,90,93,94,91,92,95,96
+  [4,8,9,7],                                // QF: 97,98,99,100
+  [5,3],                                    // SF: 101,102
+  [10],                                     // 決勝: メットライフ
+];
+// 3位8チームをスロットに割り当て（バックトラッキング、FIFA制約準拠）
+function allocateThirds(thirds){ // thirds: [{i,g}] 上位8
+  const assign=new Array(8).fill(-1),used=new Array(thirds.length).fill(false);
+  function bt(s){
+    if(s===8)return true;
+    for(let t=0;t<thirds.length;t++){
+      if(used[t]||!THIRD_SLOTS[s].allowed.includes(GROUP_LETTERS[thirds[t].g]))continue;
+      assign[s]=thirds[t].i;used[t]=true;
+      if(bt(s+1))return true;
+      used[t]=false;assign[s]=-1;
+    }
+    return false;
+  }
+  if(!bt(0)){ // 万一組み合わせ表に無いパターンは順に充当
+    let k=0;for(let s=0;s<8;s++){if(assign[s]===-1)assign[s]=thirds[k++].i}
+  }
+  return assign;
+}
+function buildR32(tables){
+  const firsts=tables.map(t=>t[0].i),seconds=tables.map(t=>t[1].i);
+  const thirds=tables.map((t,gi)=>({...t[2],g:gi}))
+    .sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||rnd()-.5).slice(0,8);
+  const tAssign=allocateThirds(thirds);
+  const slot=s=>{
+    if(s[0]==="T")return tAssign[+s[1]];
+    const gi=GROUP_LETTERS.indexOf(s[1]);
+    return s[0]==="1"?firsts[gi]:seconds[gi];
+  };
+  return R32_ORDER.map(m=>[slot(R32_DEF[m][0]),slot(R32_DEF[m][1])]);
+}
+function simKO(pair,vIdx){
   const[a,b]=pair;
-  const[la,lb]=lambdas(a,b,true);
+  const fa=envFactorAt(a,vIdx,18),fb=envFactorAt(b,vIdx,18);
+  const[la,lb]=lambdas(a,b,true,fa,fb);
   const ga=poisson(la),gb=poisson(lb);
-  if(ga>gb)return{w:a,l:b,s:`${ga}-${gb}`};
-  if(gb>ga)return{w:b,l:a,s:`${ga}-${gb}`};
+  if(ga>gb)return{w:a,l:b,s:`${ga}-${gb}`,v:vIdx};
+  if(gb>ga)return{w:b,l:a,s:`${ga}-${gb}`,v:vIdx};
   const pa=pWin(a,b)*.5+.25;
   const w=rnd()<pa?a:b;
-  return{w,l:w===a?b:a,s:`${ga}-${gb} (PK)`};
+  return{w,l:w===a?b:a,s:`${ga}-${gb} (PK)`,v:vIdx};
 }
 function simWholeCup(){
-  const {tables,r32}=simGroupStage();
-  const rounds=[];let cur=r32;
-  while(cur.length>=1){
-    const res=cur.map(simKO);
+  const {tables}=simGroupStage();
+  let cur=buildR32(tables);
+  const rounds=[];
+  for(let ri=0;ri<5;ri++){
+    const res=cur.map((p,k)=>simKO(p,KO_VENUES[ri][k]));
     rounds.push(res);
     if(res.length===1)break;
     const nxt=[];for(let i=0;i<res.length;i+=2)nxt.push([res[i].w,res[i+1].w]);
     cur=nxt;
   }
-  return{tables,rounds,champion:rounds[rounds.length-1][0].w};
+  const sf=rounds[3];
+  const third=simKO([sf[0].l,sf[1].l],9); // 3位決定戦: マイアミ
+  return{tables,rounds,third,champion:rounds[4][0].w};
 }
 const ROUND_NAMES=["ラウンド32","ラウンド16","準々決勝","準決勝","決勝"];
 
@@ -463,6 +517,7 @@ function runTournament(){
       return `<div class="match">
         <div class="mrow winner"><span>${TEAMS[m.w].flag}</span>${TEAMS[m.w].name}<span class="score">${m.s.includes("PK")?"PK勝":Math.max(sa,sb)}</span></div>
         <div class="mrow"><span>${TEAMS[m.l].flag}</span>${TEAMS[m.l].name}<span class="score">${m.s.includes("PK")?"":Math.min(sa,sb)}</span></div>
+        <div style="font-size:10px;color:var(--dim);margin-top:2px">📍${VENUES[m.v][0]}</div>
       </div>`;
     }).join("")+`</div>`).join("")+`</div>`;
   const final=r.rounds[r.rounds.length-1][0];
@@ -471,7 +526,7 @@ function runTournament(){
      <h3 style="margin-top:24px;font-size:15px;color:var(--dim)">決勝トーナメント</h3>${bracket}
      <div class="champion"><div class="cup">🏆</div><div class="cflag">${c.flag}</div>
        <div class="cname">${c.name} 優勝！</div>
-       <div style="color:var(--dim);font-size:14px;margin-top:6px">決勝: ${TEAMS[final.w].name} ${final.s} ${TEAMS[final.l].name} — 2026.7.19 メットライフ・スタジアム</div>
+       <div style="color:var(--dim);font-size:14px;margin-top:6px">決勝: ${TEAMS[final.w].name} ${final.s} ${TEAMS[final.l].name} — 2026.7.19 メットライフ・スタジアム<br>🥉 3位決定戦: ${TEAMS[r.third.w].flag}${TEAMS[r.third.w].name} ${r.third.s} ${TEAMS[r.third.l].flag}${TEAMS[r.third.l].name} @マイアミ</div>
      </div>`;
   confetti();
 }
